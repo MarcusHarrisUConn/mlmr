@@ -1,22 +1,23 @@
 Package: mlmr
 Title: A Guided Interface for Mixed-Effects and Multilevel Models
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: person("Marcus", "Harris", role = c("aut", "cre"), email = "marcus.harris.uconn@gmail.com")
-Description: Provides a guided level-by-level 'Shiny' interface and reusable R
-    helpers for specifying, fitting, explaining, and reporting mixed-effects and
-    multilevel models with 'lme4' (Bates, Maechler, Bolker, and Walker, 2015,
-    <doi:10.18637/jss.v067.i01>). Supports grand-mean and cluster-mean centering
-    (Enders and Tofighi, 2007, <doi:10.1037/1082-989X.12.2.121>), nested,
-    longitudinal, and crossed random-effects structures, cross-level slope
-    moderation, optional Satterthwaite and Kenward-Roger denominator degrees of
-    freedom via 'lmerTest' (Kuznetsova, Brockhoff, and Christensen, 2017,
-    <doi:10.18637/jss.v082.i13>), Huber-White cluster-robust sandwich standard
+Description: Provides a guided level-by-level 'shiny' interface and reusable
+    functions for specifying, fitting, explaining, and reporting mixed-effects
+    and multilevel models with 'lme4' following Bates, Maechler, Bolker, and
+    Walker (2015) <doi:10.18637/jss.v067.i01>. Supports grand-mean and
+    cluster-mean centering as described by Enders and Tofighi (2007)
+    <doi:10.1037/1082-989X.12.2.121>, nested, longitudinal, and crossed
+    random-effects structures, cross-level slope moderation, optional
+    Satterthwaite and Kenward-Roger denominator degrees of freedom via
+    'lmerTest' following Kuznetsova, Brockhoff, and Christensen (2017)
+    <doi:10.18637/jss.v082.i13>, Huber-White cluster-robust sandwich standard
     errors, empirical Bayes random-coefficient reliability, variance-component
-    likelihood-ratio and homogeneity tests (Raudenbush and Bryk, 2002,
-    ISBN:9780761919049), marginal and conditional R-squared (Nakagawa, Johnson,
-    and Schielzeth, 2017, <doi:10.1098/rsif.2017.0213>), symbolic and fitted
-    equations, APA-style tables, diagnostics, and reproducible publication
-    archive bundles.
+    likelihood-ratio and homogeneity tests following Raudenbush and Bryk (2002,
+    ISBN:9780761919049), marginal and conditional R-squared following Nakagawa,
+    Johnson, and Schielzeth (2017) <doi:10.1098/rsif.2017.0213>, symbolic and
+    fitted equations, American Psychological Association (APA) style tables,
+    diagnostics, and reproducible publication archive bundles.
 License: MIT + file LICENSE
 URL: https://marcusharrisphd.com/mlmr/, https://github.com/MarcusHarrisUConn/mlmr
 BugReports: https://github.com/MarcusHarrisUConn/mlmr/issues

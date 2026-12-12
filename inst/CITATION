@@ -3,6 +3,6 @@ bibentry(
   title = "mlmr: A Guided Interface for Mixed-Effects and Multilevel Models",
   author = person("Marcus", "Harris"),
   year = "2026",
-  note = "R package version 0.1.0",
+  note = "R package version 0.1.1",
   url = "https://marcusharrisphd.com/mlmr/"
 )

@@ -6,7 +6,7 @@
   "codeRepository": "https://github.com/MarcusHarrisUConn/mlmr",
   "issueTracker": "https://github.com/MarcusHarrisUConn/mlmr/issues",
   "license": "https://spdx.org/licenses/MIT",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "datePublished": "2026-11-17",
   "programmingLanguage": "R",
   "runtimePlatform": "R (>= 4.1.0)",

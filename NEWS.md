@@ -1,3 +1,10 @@
+# mlmr 0.1.1
+
+- Updated `DESCRIPTION` for CRAN submission compliance: changed `'Shiny'` to
+  lowercase `'shiny'` to match the case-sensitive package name, formatted all
+  references as `authors (year) <doi:...>` and `authors (year, ISBN:...)`, and
+  spelled out `American Psychological Association (APA)` on first use.
+
 # mlmr 0.1.0
 
 ## Guided Multilevel Workflow and Robust Inference

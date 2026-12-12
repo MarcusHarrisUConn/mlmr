@@ -6,9 +6,9 @@ excluded from the CRAN source package by `.Rbuildignore`.
 ## Current Submission Target
 
 - Package: `mlmr`
-- Version: `0.1.0`
+- Version: `0.1.1`
 - Maintainer: Marcus Harris <marcus.harris.uconn@gmail.com>
-- Source tarball: `mlmr_0.1.0.tar.gz`
+- Source tarball: `mlmr_0.1.1.tar.gz`
 - GitHub prerelease for beta testers: `v0.1.0-alpha.2`
 - Package site: <https://marcusharrisphd.com/mlmr/>
 
