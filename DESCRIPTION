@@ -13,11 +13,11 @@ Description: Provides a guided level-by-level 'shiny' interface and reusable
     'lmerTest' following Kuznetsova, Brockhoff, and Christensen (2017)
     <doi:10.18637/jss.v082.i13>, Huber-White cluster-robust sandwich standard
     errors, empirical Bayes random-coefficient reliability, variance-component
-    likelihood-ratio and homogeneity tests following Raudenbush and Bryk (2002,
-    ISBN:9780761919049), marginal and conditional R-squared following Nakagawa,
-    Johnson, and Schielzeth (2017) <doi:10.1098/rsif.2017.0213>, symbolic and
-    fitted equations, American Psychological Association (APA) style tables,
-    diagnostics, and reproducible publication archive bundles.
+    likelihood-ratio and homogeneity tests following Raudenbush and Bryk
+    (2002, ISBN:9780761919049), marginal and conditional R-squared following
+    Nakagawa, Johnson, and Schielzeth (2017) <doi:10.1098/rsif.2017.0213>,
+    symbolic and fitted equations, American Psychological Association (APA)
+    style tables, diagnostics, and reproducible publication archive bundles.
 License: MIT + file LICENSE
 URL: https://marcusharrisphd.com/mlmr/, https://github.com/MarcusHarrisUConn/mlmr
 BugReports: https://github.com/MarcusHarrisUConn/mlmr/issues
