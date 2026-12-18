@@ -58,7 +58,7 @@ app_server <- function(input, output, session) {
   dataset_signature <- shiny::reactiveVal("")
 
   shiny::observeEvent(input$go_customize_model, {
-    shiny::updateNavbarPage(session, "main_nav", selected = "Model")
+    bslib::nav_select("main_nav", "Model", session = session)
   })
 
   # Bidirectional Outcome (DV) and Distribution/Link sync between Data tab and Model tab
@@ -152,16 +152,21 @@ app_server <- function(input, output, session) {
     sf <- if (is.null(input$strings_as_factors)) TRUE else isTRUE(input$strings_as_factors)
     use_ex <- if (is.null(input$use_example_data)) TRUE else isTRUE(input$use_example_data)
     if (!use_ex && !is.null(input$data_file)) {
-      dat <- read_uploaded_datafile(
+      read_uploaded_datafile(
         path = input$data_file$datapath,
         filename = input$data_file$name,
         strings_as_factors = sf
       )
     } else if (identical(input$example_dataset %||% "hsb", "longitudinal")) {
-      dat <- clean_imported_dataframe(example_longitudinal(), strings_as_factors = sf)
+      cached_example_dataset("longitudinal", strings_as_factors = sf)
     } else {
-      dat <- clean_imported_dataframe(example_hsb(), strings_as_factors = sf)
+      cached_example_dataset("hsb", strings_as_factors = sf)
     }
+  })
+
+  # Prune stale random-slope / moderator state only when dataset schema changes
+  shiny::observeEvent(data_reactive(), {
+    dat <- data_reactive()
     sig <- paste(c(nrow(dat), names(dat)), collapse = "|")
     if (!identical(shiny::isolate(dataset_signature()), sig)) {
       dataset_signature(sig)
@@ -172,8 +177,7 @@ app_server <- function(input, output, session) {
       slope_moderators(Filter(length, valid_mods))
       extra_interactions(Filter(function(p) all(p %in% names(dat)), shiny::isolate(extra_interactions())))
     }
-    dat
-  })
+  }, priority = 10)
 
   output$data_source_note <- shiny::renderUI({
     use_ex <- if (is.null(input$use_example_data)) TRUE else isTRUE(input$use_example_data)
@@ -206,13 +210,15 @@ app_server <- function(input, output, session) {
 
   output$data_outcome_selector <- shiny::renderUI({
     dat <- data_reactive()
-    sel <- active_outcome()
+    sel <- shiny::isolate(active_outcome())
+    if (is.null(sel) || !sel %in% names(dat)) sel <- preferred_outcome_for(dat)
     shiny::selectInput("outcome_data", "Dependent Variable (Outcome Y)", choices = names(dat), selected = sel)
   })
 
   output$outcome_selector <- shiny::renderUI({
     dat <- data_reactive()
-    sel <- active_outcome()
+    sel <- shiny::isolate(active_outcome())
+    if (is.null(sel) || !sel %in% names(dat)) sel <- preferred_outcome_for(dat)
     shiny::selectInput("outcome", "Dependent Variable (Outcome Y)", choices = names(dat), selected = sel)
   })
 
@@ -1105,6 +1111,10 @@ app_server <- function(input, output, session) {
     )
   })
 
+  current_formula_text <- shiny::reactive({
+    paste(deparse(build_formula(spec_reactive()), width.cutoff = 500), collapse = " ")
+  })
+
   # Home Page (Data > Overview) DV, Hierarchy, IVs, and Live Equation Outputs
   output$home_blueprint_tiles <- shiny::renderUI({
     dat <- data_reactive()
@@ -1270,7 +1280,7 @@ app_server <- function(input, output, session) {
   }, striped = TRUE, bordered = TRUE)
 
   output$formula_preview <- shiny::renderText({
-    paste(deparse(build_formula(spec_reactive()), width.cutoff = 500), collapse = "\n")
+    current_formula_text()
   })
 
   output$vcov_template <- shiny::renderPlot({
@@ -1370,7 +1380,7 @@ app_server <- function(input, output, session) {
     if (model_readiness_has_stops(readiness)) {
       fit_state(list(result = NULL, error = "Model readiness checks found issues that must be fixed before fitting.", optimizer = optimizer))
       shiny::showNotification("Fix Model Readiness stop items before fitting.", type = "error")
-      shiny::updateNavbarPage(session, "main_nav", selected = "Estimate")
+      bslib::nav_select("main_nav", "Estimate", session = session)
       return(invisible(NULL))
     }
     shiny::withProgress(message = "Fitting multilevel model", value = 0.4, {
@@ -1390,7 +1400,7 @@ app_server <- function(input, output, session) {
           history[[label]] <- list(result = result, optimizer = optimizer, REML = result$settings$REML, maxfun = result$settings$maxfun)
           model_history(history)
           shiny::showNotification("Model fit completed. Results are ready.", type = "message")
-          shiny::updateNavbarPage(session, "main_nav", selected = "Results")
+          bslib::nav_select("main_nav", "Results", session = session)
         },
         error = function(e) {
           fit_state(list(result = NULL, error = conditionMessage(e), optimizer = optimizer))
@@ -1429,7 +1439,7 @@ app_server <- function(input, output, session) {
           shiny::updateTextInput(session, "interactions", value = "ses:sector, homework:climate")
           set_group_slopes(list(schoolid = list(slopes = "ses", correlation = TRUE)))
 
-          dat <- clean_imported_dataframe(example_hsb(), strings_as_factors = TRUE)
+          dat <- cached_example_dataset("hsb", strings_as_factors = TRUE)
           spec <- mlm_spec(
             outcome = "mathscore",
             distribution = "gaussian",
@@ -1468,8 +1478,8 @@ app_server <- function(input, output, session) {
           history[[label]] <- list(result = result, optimizer = opt, REML = result$settings$REML, maxfun = mf)
           model_history(history)
           shiny::showNotification("HSB demo model fit completed. Results are ready.", type = "message")
-          shiny::updateNavbarPage(session, "main_nav", selected = "Results")
-          shiny::updateTabsetPanel(session, "results_section", selected = "Dashboard")
+          bslib::nav_select("main_nav", "Results", session = session)
+          bslib::nav_select("results_section", "Dashboard", session = session)
         },
         error = function(e) {
           fit_state(list(result = NULL, error = conditionMessage(e), optimizer = input$optimizer %||% "bobyqa"))
@@ -1491,13 +1501,70 @@ app_server <- function(input, output, session) {
   active_result <- shiny::reactive(fit_state()$result)
   active_error <- shiny::reactive(fit_state()$error)
 
+  # Shared post-fit reactives prevent redundant recomputation across tabs & exports
+  result_diagnostics <- shiny::reactive({
+    res <- active_result()
+    shiny::req(res)
+    mlm_diagnostics(res$fit)
+  })
+
+  result_r2 <- shiny::reactive({
+    res <- active_result()
+    shiny::req(res)
+    tryCatch(mlm_r2(res), error = function(e) NULL)
+  })
+
+  result_eq_struct <- shiny::reactive({
+    res <- active_result()
+    shiny::req(res)
+    equation_structure(res)
+  })
+
+  result_equations <- shiny::reactive({
+    res <- active_result()
+    shiny::req(res)
+    mlm_latex_equations_from_struct(res, result_eq_struct())
+  })
+
+  result_variance_lrt <- shiny::reactive({
+    res <- active_result()
+    shiny::req(res)
+    shiny::withProgress(message = "Computing variance-component LRTs", value = 0.4, {
+      mlm_variance_tests(res)
+    })
+  })
+
+  result_ranef_df <- shiny::reactive({
+    res <- active_result()
+    shiny::req(res)
+    as.data.frame(lme4::ranef(res$fit, condVar = TRUE))
+  })
+
+  result_repro_code <- shiny::reactive({
+    res <- active_result()
+    shiny::req(res)
+    generate_repro_code(res)
+  })
+
+  result_raw_latex <- shiny::reactive({
+    res <- active_result()
+    shiny::req(res)
+    raw_latex_bundle(res)
+  })
+
+  result_residual_files <- shiny::reactive({
+    res <- active_result()
+    shiny::req(res)
+    mlm_residual_files(res)
+  })
+
   output$fit_status <- shiny::renderText({
     res <- active_result()
     if (is.null(res)) {
       if (!is.null(active_error())) return("Model fit failed.")
       return("Model has not been fit yet. Click Fit Current Model, then the app will switch to Results when estimation completes.")
     }
-    diag <- mlm_diagnostics(res$fit)
+    diag <- result_diagnostics()
     paste(c(
       sprintf("Model fit completed with optimizer: %s", fit_state()$optimizer %||% res$settings$optimizer %||% "bobyqa"),
       sprintf("Formula: %s", paste(deparse(res$formula, width.cutoff = 500), collapse = " ")),
@@ -1554,11 +1621,11 @@ app_server <- function(input, output, session) {
     )
   })
 
-  shiny::observeEvent(input$go_estimation, shiny::updateNavbarPage(session, "main_nav", selected = "Estimate"))
-  shiny::observeEvent(input$go_tables, shiny::updateTabsetPanel(session, "results_section", selected = "Tables"))
-  shiny::observeEvent(input$go_equations, shiny::updateTabsetPanel(session, "results_section", selected = "Equations"))
-  shiny::observeEvent(input$go_diagnostics, shiny::updateTabsetPanel(session, "results_section", selected = "Diagnostics"))
-  shiny::observeEvent(input$go_exports, shiny::updateNavbarPage(session, "main_nav", selected = "Report & Code"))
+  shiny::observeEvent(input$go_estimation, bslib::nav_select("main_nav", "Estimate", session = session))
+  shiny::observeEvent(input$go_tables, bslib::nav_select("results_section", "Tables", session = session))
+  shiny::observeEvent(input$go_equations, bslib::nav_select("results_section", "Equations", session = session))
+  shiny::observeEvent(input$go_diagnostics, bslib::nav_select("results_section", "Diagnostics", session = session))
+  shiny::observeEvent(input$go_exports, bslib::nav_select("main_nav", "Report & Code", session = session))
 
   output$dashboard_summary <- shiny::renderTable({
     res <- active_result()
@@ -1567,7 +1634,7 @@ app_server <- function(input, output, session) {
         Metric = c("Outcome (DV)", "Formula preview", "Grouping structure"),
         Value = c(
           active_outcome() %||% "",
-          paste(deparse(build_formula(spec_reactive()), width.cutoff = 500), collapse = " "),
+          current_formula_text(),
           active_structure_type()
         ),
         check.names = FALSE
@@ -1600,7 +1667,7 @@ app_server <- function(input, output, session) {
     if (is.null(res)) return(FALSE)
     cur_spec <- tryCatch(spec_reactive(), error = function(e) NULL)
     if (is.null(cur_spec)) return(FALSE)
-    cur_f <- paste(deparse(build_formula(cur_spec), width.cutoff = 500), collapse = " ")
+    cur_f <- tryCatch(current_formula_text(), error = function(e) "")
     fit_f <- paste(deparse(res$formula, width.cutoff = 500), collapse = " ")
     !identical(cur_f, fit_f) ||
       !identical(cur_spec$distribution, res$spec$distribution) ||
@@ -1620,7 +1687,7 @@ app_server <- function(input, output, session) {
       ))
     }
     if (isTRUE(is_spec_out_of_sync())) {
-      cur_f <- tryCatch(paste(deparse(build_formula(spec_reactive()), width.cutoff = 500), collapse = " "), error = function(e) "")
+      cur_f <- tryCatch(current_formula_text(), error = function(e) "")
       return(shiny::div(
         class = "sync-banner dirty",
         shiny::span(
@@ -1646,7 +1713,7 @@ app_server <- function(input, output, session) {
     J <- nlevels(cl_info$factor)
     est_lbl <- if (is_gaussian_fit(fit)) (if (lme4::isREML(fit)) "REML" else "Full ML") else sprintf("%s (%s)", res$spec$distribution, res$spec$link)
 
-    r2 <- tryCatch(mlm_r2(res), error = function(e) NULL)
+    r2 <- result_r2()
     r2_val <- if (!is.null(r2) && nrow(r2) && is.finite(r2$R2_marginal[[1]])) {
       sprintf("%.1f%% Marginal | %.1f%% Cond.", 100 * r2$R2_marginal[[1]], 100 * r2$R2_conditional[[1]])
     } else {
@@ -1722,7 +1789,14 @@ app_server <- function(input, output, session) {
     defs <- default_interaction_pair(res)
     focal_cur <- input$focal_plot_var %||% defs$focal %||% cands[[1]]
     mod_choices <- c("None (marginal effect)" = "none", stats::setNames(setdiff(cands, focal_cur), setdiff(cands, focal_cur)))
-    sel_mod <- if (!is.null(defs$moderator) && defs$moderator %in% mod_choices) defs$moderator else "none"
+    cur_mod <- shiny::isolate(input$mod_plot_var)
+    sel_mod <- if (!is.null(cur_mod) && cur_mod %in% mod_choices) {
+      cur_mod
+    } else if (!is.null(defs$moderator) && defs$moderator %in% mod_choices) {
+      defs$moderator
+    } else {
+      "none"
+    }
     shiny::selectInput("mod_plot_var", "Moderator (lines / +/-1 SD)", choices = mod_choices, selected = sel_mod)
   })
 
@@ -1771,7 +1845,7 @@ app_server <- function(input, output, session) {
   output$latex_equations_results <- shiny::renderUI({
     res <- active_result()
     if (is.null(res)) return(shiny::p("Fit a model to generate equations."))
-    eq <- mlm_latex_equations(res)
+    eq <- result_equations()
     shiny::tags$div(class = "equation-stack", lapply(seq_along(eq$level), function(i) {
       sub_note <- if (length(eq$level_notes) >= i) shiny::p(class = "equation-subnote", eq$level_notes[[i]]) else NULL
       shiny::tags$div(
@@ -1786,19 +1860,19 @@ app_server <- function(input, output, session) {
   output$equation_note_results <- shiny::renderUI({
     res <- active_result()
     if (is.null(res)) return(NULL)
-    shiny::div(class = "mode-note", mlm_latex_equations(res)$note)
+    shiny::div(class = "mode-note", result_equations()$note)
   })
 
   output$equation_key_results <- shiny::renderTable({
     res <- active_result()
     shiny::req(res)
-    equation_key_table(res)
+    equation_key_table(res, eq = result_eq_struct())
   }, striped = TRUE, bordered = TRUE)
 
   output$combined_equation_results <- shiny::renderUI({
     res <- active_result()
     if (is.null(res)) return(shiny::p("Fit a model to generate a combined equation."))
-    eq <- mlm_latex_equations(res)
+    eq <- result_equations()
     shiny::tags$div(
       class = "equation-card",
       shiny::HTML(equation_html(eq$combined)),
@@ -1809,7 +1883,7 @@ app_server <- function(input, output, session) {
   output$tau_equations_results <- shiny::renderUI({
     res <- active_result()
     if (is.null(res)) return(NULL)
-    html <- render_tau_labeled_html(res)
+    html <- render_tau_labeled_html(res, eq = result_eq_struct())
     if (!nzchar(html)) return(NULL)
     shiny::HTML(html)
   })
@@ -1817,13 +1891,13 @@ app_server <- function(input, output, session) {
   output$tau_label_table_results <- shiny::renderTable({
     res <- active_result()
     shiny::req(res)
-    tau_label_table(res)
+    tau_label_table(res, eq = result_eq_struct())
   }, striped = TRUE, bordered = TRUE)
 
   output$raw_latex_results <- shiny::renderText({
     res <- active_result()
     if (is.null(res)) return("Fit a model to generate raw LaTeX.")
-    eq <- mlm_latex_equations(res)
+    eq <- result_equations()
     paste(
       "% Level equations:",
       paste(vapply(eq$equations, latex_display_equation, character(1)), collapse = "\n\n"),
@@ -1872,9 +1946,7 @@ app_server <- function(input, output, session) {
   })
 
   output$variance_lrt_table <- shiny::renderTable({
-    res <- active_result()
-    shiny::req(res)
-    mlm_variance_tests(res)
+    result_variance_lrt()
   }, striped = TRUE, bordered = TRUE)
 
   output$reliability_table_html <- shiny::renderUI({
@@ -1914,9 +1986,10 @@ app_server <- function(input, output, session) {
   output$wald_test_table <- shiny::renderTable({
     res <- active_result()
     shiny::req(res)
-    terms <- input$wald_terms
-    if (is.null(terms) || !length(terms)) {
-      all_f <- setdiff(names(lme4::fixef(res$fit)), "(Intercept)")
+    fixef_names <- names(lme4::fixef(res$fit))
+    terms <- intersect(input$wald_terms %||% character(), fixef_names)
+    if (!length(terms)) {
+      all_f <- setdiff(fixef_names, "(Intercept)")
       terms <- all_f[seq_len(min(2L, length(all_f)))]
     }
     mlm_wald_test(res, terms = terms, vcov_type = input$wald_vcov_type %||% "CR1")
@@ -1958,15 +2031,11 @@ app_server <- function(input, output, session) {
   output$raw_latex_bundle <- shiny::renderText({
     res <- active_result()
     if (is.null(res)) return("Fit a model to generate copy/paste LaTeX.")
-    raw_latex_bundle(res)
+    result_raw_latex()
   })
 
   output$diagnostics_table <- shiny::renderTable({
-    res <- active_result()
-    shiny::req(res)
-    shiny::withProgress(message = "Preparing diagnostics", value = 0.35, {
-      mlm_diagnostics(res$fit)
-    })
+    result_diagnostics()
   }, striped = TRUE, bordered = TRUE)
 
   output$homogeneity_table <- shiny::renderTable({
@@ -1997,17 +2066,18 @@ app_server <- function(input, output, session) {
   output$ranef_group_selector <- shiny::renderUI({
     res <- active_result()
     if (is.null(res)) return(NULL)
-    groups <- names(lme4::ranef(res$fit))
+    groups <- unique(as.character(result_ranef_df()$grpvar))
     shiny::selectInput("ranef_group", "Caterpillar grouping factor", choices = groups, selected = first_or(groups))
   })
 
   output$ranef_term_selector <- shiny::renderUI({
     res <- active_result()
     if (is.null(res)) return(NULL)
-    re_list <- lme4::ranef(res$fit)
-    grp <- if (!is.null(input$ranef_group) && input$ranef_group %in% names(re_list)) input$ranef_group else first_or(names(re_list))
+    re_df <- result_ranef_df()
+    groups <- unique(as.character(re_df$grpvar))
+    grp <- if (!is.null(input$ranef_group) && input$ranef_group %in% groups) input$ranef_group else first_or(groups)
     shiny::req(grp)
-    terms <- colnames(re_list[[grp]])
+    terms <- unique(as.character(re_df$term[re_df$grpvar == grp]))
     shiny::selectInput("ranef_term", "Caterpillar random effect", choices = terms, selected = first_or(terms))
   })
 
@@ -2055,7 +2125,7 @@ app_server <- function(input, output, session) {
       return(p)
     }
     if (identical(kind, "caterpillar")) {
-      re <- as.data.frame(lme4::ranef(res$fit, condVar = TRUE))
+      re <- result_ranef_df()
       shiny::req(nrow(re) > 0)
       grpvar <- if (!is.null(input$ranef_group) && input$ranef_group %in% re$grpvar) {
         input$ranef_group
@@ -2294,7 +2364,7 @@ app_server <- function(input, output, session) {
   output$code_panel <- shiny::renderText({
     res <- active_result()
     if (is.null(res)) return("Fit a model to generate reproducible R code.")
-    paste(generate_repro_code(res), collapse = "\n")
+    paste(result_repro_code(), collapse = "\n")
   })
 
   output$publication_checklist <- shiny::renderTable({
@@ -2324,7 +2394,7 @@ app_server <- function(input, output, session) {
       text <- if (is.null(res)) {
         "# Fit a model in mlmr before exporting reproducible R code."
       } else {
-        paste(generate_repro_code(res), collapse = "\n")
+        paste(result_repro_code(), collapse = "\n")
       }
       writeLines(text, file, useBytes = TRUE)
     }
@@ -2337,7 +2407,7 @@ app_server <- function(input, output, session) {
       text <- if (is.null(res)) {
         "% Fit a model in mlmr before exporting LaTeX."
       } else {
-        raw_latex_bundle(res)
+        result_raw_latex()
       }
       writeLines(text, file, useBytes = TRUE)
     }
@@ -2366,10 +2436,9 @@ app_server <- function(input, output, session) {
         on.exit(unlink(stage, recursive = TRUE), add = TRUE)
         readme <- file.path(stage, "README.txt")
         writeLines("Fit a model in mlmr before downloading the publication bundle.", readme, useBytes = TRUE)
-        old_wd <- getwd()
-        on.exit(setwd(old_wd), add = TRUE)
-        setwd(stage)
-        utils::zip(zipfile = file, files = "README.txt", flags = "-9Xq")
+        abs_target <- normalizePath(dirname(file), winslash = "/", mustWork = TRUE)
+        target_zip <- file.path(abs_target, basename(file))
+        withr::with_dir(stage, utils::zip(zipfile = target_zip, files = "README.txt", flags = "-9Xq"))
         return(invisible(NULL))
       }
       mlm_write_publication_bundle(res, file)
@@ -2415,7 +2484,7 @@ app_server <- function(input, output, session) {
     filename = function() "mlmr_level1_residuals.csv",
     content = function(file) {
       res <- active_result()
-      df <- if (is.null(res)) data.frame(Note = "Fit a model before exporting residuals.") else mlm_residual_files(res)$level1
+      df <- if (is.null(res)) data.frame(Note = "Fit a model before exporting residuals.") else result_residual_files()$level1
       utils::write.csv(df, file, row.names = FALSE)
     }
   )
@@ -2424,7 +2493,7 @@ app_server <- function(input, output, session) {
     filename = function() "mlmr_cluster_eb_residuals.csv",
     content = function(file) {
       res <- active_result()
-      df <- if (is.null(res)) data.frame(Note = "Fit a model before exporting residuals.") else mlm_residual_files(res)$cluster
+      df <- if (is.null(res)) data.frame(Note = "Fit a model before exporting residuals.") else result_residual_files()$cluster
       utils::write.csv(df, file, row.names = FALSE)
     }
   )

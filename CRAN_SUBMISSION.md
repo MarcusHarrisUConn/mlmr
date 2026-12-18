@@ -45,7 +45,7 @@ Run these from the package root immediately before CRAN submission:
 $env:PATH = "C:\Program Files\Quarto\bin\tools;" + $env:PATH
 $env:RSTUDIO_PANDOC = "C:\Program Files\Quarto\bin\tools"
 R CMD build .
-R CMD check --as-cran mlmr_0.1.0.tar.gz
+R CMD check --as-cran mlmr_0.1.1.tar.gz
 ```
 
 On macOS with Quarto installed in `/Applications/quarto`, the equivalent
@@ -58,7 +58,7 @@ R CMD build .
 
 PATH=/Applications/quarto/bin/tools/aarch64:$PATH \
 RSTUDIO_PANDOC=/Applications/quarto/bin/tools/aarch64 \
-R CMD check --as-cran mlmr_0.1.0.tar.gz
+R CMD check --as-cran mlmr_0.1.1.tar.gz
 ```
 
 Optional manual check if LaTeX is configured:
@@ -84,7 +84,7 @@ Complete this dry run in a clean checkout immediately before uploading to CRAN:
    ```
 
 4. Build the source package with Quarto's bundled Pandoc available on `PATH`.
-5. Run `R CMD check --as-cran mlmr_0.1.0.tar.gz`.
+5. Run `R CMD check --as-cran mlmr_0.1.1.tar.gz`.
 6. Install the built tarball into a temporary library and verify:
 
    ```r
@@ -96,7 +96,7 @@ Complete this dry run in a clean checkout immediately before uploading to CRAN:
 7. Launch the installed app with `mlmr::run_mlmr()`, fit the built-in example
    model, and export the Quarto report, R code, raw LaTeX, APA tables,
    publication bundle, and validation report.
-8. Inspect `mlmr_0.1.0.tar.gz` and confirm it includes built vignettes in
+8. Inspect `mlmr_0.1.1.tar.gz` and confirm it includes built vignettes in
    `inst/doc` but excludes development and article-preparation files such as
    `paper/`, `dev/`, `CITATION.cff`, and `codemeta.json`.
 9. Re-check the GitHub Actions matrix and pkgdown deployment after pushing the
@@ -112,7 +112,7 @@ Use the CRAN submission form:
 Upload:
 
 ```text
-mlmr_0.1.0.tar.gz
+mlmr_0.1.1.tar.gz
 ```
 
 Suggested optional comment:

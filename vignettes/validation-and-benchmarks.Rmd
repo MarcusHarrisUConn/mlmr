@@ -18,7 +18,7 @@ knitr::opts_chunk$set(
 
 `mlmr` provides an open, reproducible graphical and programmatic toolkit for the
 multilevel models most widely taught and published in education, psychology,
-public health, and organizational research—running natively on `lme4` with
+public health, and organizational research, running natively on `lme4` with
 inspectable R scripts.
 
 ## Multilevel Capabilities Matrix

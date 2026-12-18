@@ -32,7 +32,7 @@ and open science. `mlmr` bridges those worlds:
 - **Guided 4-Step Equation Builder**: Assign Level-1 and higher-level predictors
   with inline centering (`CWC`, `GMC`, uncentered), one-click random-slope
   (`+ u`) checkboxes, and dedicated **Cross-Level Slope Moderator**
-  selectors—watching the hierarchical equations update live before fitting.
+  selectors, updating the hierarchical equations live before fitting.
 - **Direct Continuous & Generalized Outcome Support**: Choose Gaussian,
   Binomial (`logit`/`probit`), Poisson, Negative Binomial, or Gamma outcomes
   directly under the Dependent Variable selector, with unit-specific and
@@ -74,7 +74,13 @@ Documentation site: <https://marcusharrisphd.com/mlmr/>
 
 ## Installation
 
-Install `mlmr` from GitHub with `pak` or `remotes`:
+Install the released version of `mlmr` from CRAN:
+
+```r
+install.packages("mlmr")
+```
+
+Or install the development version from GitHub with `pak` or `remotes`:
 
 ```r
 install.packages("pak")

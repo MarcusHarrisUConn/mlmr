@@ -271,14 +271,21 @@ verify_repro_roundtrip <- function(result) {
   code <- generate_repro_code(result)
   cutoff <- grep("Multiple Imputation Scaffold", code, fixed = TRUE)
   if (length(cutoff)) code <- code[seq_len(cutoff[[1]] - 2L)]
-  env <- new.env(parent = globalenv())
+  parent_env <- new.env(parent = asNamespace("stats"))
+  for (nm in c("lmer", "glmer", "glmer.nb", "lmerControl", "glmerControl", "VarCorr", "ranef", "fixef")) {
+    parent_env[[nm]] <- getExportedValue("lme4", nm)
+  }
+  parent_env$library <- function(package, ...) invisible(NULL)
+  env <- new.env(parent = parent_env)
   # Strip derived centered columns so the exported script recreates them from raw data.
   raw_cols <- unique(c(model_variables(result$spec)))
   raw_cols <- intersect(raw_cols, names(result$data))
   env$dat <- result$data[, raw_cols, drop = FALSE]
   ok <- tryCatch(
     {
-      utils::capture.output(suppressMessages(suppressWarnings(eval(parse(text = code), envir = env))))
+      withr::with_tempdir({
+        utils::capture.output(suppressMessages(suppressWarnings(eval(parse(text = code), envir = env))))
+      })
       inherits(env$fit, "merMod") &&
         max(abs(lme4::fixef(env$fit) - lme4::fixef(result$fit))) < 1e-5
     },

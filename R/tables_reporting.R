@@ -850,10 +850,10 @@ mlm_write_publication_bundle <- function(result, file, REML = NULL, optimizer = 
   abs_target <- normalizePath(dirname(file), winslash = "/", mustWork = TRUE)
   target_zip <- file.path(abs_target, basename(file))
   if (file.exists(target_zip)) unlink(target_zip)
-  old_wd <- getwd()
-  on.exit(setwd(old_wd), add = TRUE)
-  setwd(stage_dir)
-  status <- utils::zip(zipfile = target_zip, files = "mlmr_publication_bundle", flags = "-r9Xq")
+  status <- withr::with_dir(
+    stage_dir,
+    utils::zip(zipfile = target_zip, files = "mlmr_publication_bundle", flags = "-r9Xq")
+  )
   if (!identical(status, 0L) || !file.exists(target_zip)) {
     stop("Failed to create publication bundle archive.", call. = FALSE)
   }

@@ -95,13 +95,20 @@ test_that("print methods summarise specifications and results", {
   expect_output(print(result), "ses_CWC:sectorPublic", fixed = TRUE)
 })
 
-test_that("example_hsb is reproducible and leaves the random stream alone", {
+test_that("example_hsb and example_longitudinal are reproducible and leave the random stream alone", {
   expect_identical(example_hsb(n_schools = 4, seed = 1), example_hsb(n_schools = 4, seed = 1))
-  set.seed(99)
-  expected <- stats::runif(1)
-  set.seed(99)
-  invisible(example_hsb(n_schools = 4, seed = 1))
-  expect_identical(stats::runif(1), expected)
+  expect_identical(example_longitudinal(n_students = 8, seed = 1), example_longitudinal(n_students = 8, seed = 1))
+  expected <- withr::with_seed(99, stats::runif(1))
+  actual_hsb <- withr::with_seed(99, {
+    invisible(example_hsb(n_schools = 4, seed = 1))
+    stats::runif(1)
+  })
+  actual_long <- withr::with_seed(99, {
+    invisible(example_longitudinal(n_students = 8, seed = 1))
+    stats::runif(1)
+  })
+  expect_identical(actual_hsb, expected)
+  expect_identical(actual_long, expected)
   expect_error(example_hsb(seed = "a"), "single numeric value or NULL")
   expect_s3_class(example_hsb(n_schools = 4, seed = NULL), "data.frame")
 })

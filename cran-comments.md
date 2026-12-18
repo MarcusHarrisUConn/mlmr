@@ -8,6 +8,9 @@ This is a resubmission addressing the feedback from Leonore Hochhauser:
   `authors (year, ISBN:...)` (enclosing years in parentheses and omitting commas
   around the year), and spelled out `American Psychological Association (APA)`
   on first use.
+- Added `"cph"` copyright holder role in `Authors@R`, declared `withr`, `stats`,
+  and `utils` in `Imports`, and replaced internal `.Random.seed` / `globalenv()`
+  and `setwd()` handling with scoped `withr` helpers.
 - Incremented the package version from `0.1.0` to `0.1.1`.
 
 ## R CMD check results
@@ -17,7 +20,7 @@ This is a resubmission addressing the feedback from Leonore Hochhauser:
 ## Test environments
 
 - win-builder (Windows Server 2022 x64, x86_64-w64-mingw32), R-release and R-devel
-- Local macOS Tahoe 26.6.2 (aarch64-apple-darwin23), R 4.6.1
+- Local macOS Tahoe 26.7.3 (aarch64-apple-darwin23), R 4.6.1 (`_R_CHECK_FORCE_SUGGESTS_=false R CMD check --as-cran`)
 - GitHub Actions: windows-latest (R release), macos-latest (R release), ubuntu-latest (R release), ubuntu-latest (R devel)
 
 ## Check notes

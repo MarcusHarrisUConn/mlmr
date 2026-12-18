@@ -1,7 +1,7 @@
 Package: mlmr
 Title: A Guided Interface for Mixed-Effects and Multilevel Models
 Version: 0.1.1
-Authors@R: person("Marcus", "Harris", role = c("aut", "cre"), email = "marcus.harris.uconn@gmail.com")
+Authors@R: person("Marcus", "Harris", role = c("aut", "cre", "cph"), email = "marcus.harris.uconn@gmail.com")
 Description: Provides a guided level-by-level 'shiny' interface and reusable
     functions for specifying, fitting, explaining, and reporting mixed-effects
     and multilevel models with 'lme4' following Bates, Maechler, Bolker, and
@@ -26,11 +26,14 @@ Language: en-US
 Depends:
     R (>= 4.1.0)
 Imports:
-    shiny,
-    bslib,
-    lme4,
+    bslib (>= 0.7.0),
     ggplot2,
-    tools
+    lme4,
+    shiny,
+    stats,
+    tools,
+    utils,
+    withr
 Suggests:
     haven,
     knitr,

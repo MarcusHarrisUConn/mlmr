@@ -403,8 +403,7 @@ equation_structure <- function(result) {
   if (is.null(lev)) equations_mixed(result) else equations_hierarchical(result, lev)
 }
 
-mlm_latex_equations <- function(result) {
-  eq <- equation_structure(result)
+mlm_latex_equations_from_struct <- function(result, eq) {
   note <- switch(
     eq$notation,
     `mixed-model` = "The grouping factors are crossed or exceed three levels, so the model is written as a single mixed-model equation. Index i denotes observations and j[i], k[i] denote the units that observation i belongs to.",
@@ -422,6 +421,10 @@ mlm_latex_equations <- function(result) {
   )
 }
 
+mlm_latex_equations <- function(result) {
+  mlm_latex_equations_from_struct(result, equation_structure(result))
+}
+
 tau_blocks <- function(result, eq = equation_structure(result)) {
   eq$blocks
 }
@@ -432,8 +435,8 @@ tau_latex <- function(result, eq = equation_structure(result)) {
   }, character(1))
 }
 
-tau_label_table <- function(result) {
-  rows <- lapply(tau_blocks(result), function(block) {
+tau_label_table <- function(result, eq = equation_structure(result)) {
+  rows <- lapply(tau_blocks(result, eq = eq), function(block) {
     diag_params <- equation_plain(diag(block$cells))
     data.frame(
       Group = block$group,
@@ -460,8 +463,8 @@ tau_label_table <- function(result) {
   out
 }
 
-equation_key_table <- function(result) {
-  key <- equation_structure(result)$key
+equation_key_table <- function(result, eq = equation_structure(result)) {
+  key <- eq$key
   data.frame(
     Symbol = key$Symbol,
     Coefficient = key$Coefficient,
@@ -602,8 +605,8 @@ equation_html <- function(latex) {
 }
 
 # Labeled HTML Tau matrix display with row and column parameter headers (Issue #2).
-render_tau_labeled_html <- function(result) {
-  blocks <- tau_blocks(result)
+render_tau_labeled_html <- function(result, eq = equation_structure(result)) {
+  blocks <- tau_blocks(result, eq = eq)
   if (!length(blocks)) return("")
   cards <- vapply(blocks, function(block) {
     sym_html <- vapply(block$symbols, render_latex_piece, character(1))
@@ -809,11 +812,6 @@ mlm_spec_equations <- function(spec, data = spec$data) {
     }
   }
 
-  # Create lightweight mock result shell for equation formatting helpers
-  mock_fit <- structure(
-    list(link = spec$link),
-    class = if (gaussian) "lmerMod_preview" else "glmerMod_preview"
-  )
   link_line_spec <- function(eta_sym, out_tex) {
     mean_tex <- if (identical(spec$distribution, "binomial")) sprintf("P(%s = 1)", out_tex) else sprintf("E(%s)", out_tex)
     rhs <- switch(

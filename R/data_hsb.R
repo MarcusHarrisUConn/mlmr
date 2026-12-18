@@ -16,16 +16,7 @@ example_hsb <- function(n_schools = 24, min_students = 18, max_students = 34, se
   max_students <- as.integer(max_students)
   if (!is.null(seed)) {
     # Generate reproducible data without disturbing the caller's random stream.
-    had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-    old_seed <- if (had_seed) get(".Random.seed", envir = globalenv(), inherits = FALSE)
-    on.exit({
-      if (had_seed) {
-        assign(".Random.seed", old_seed, envir = globalenv())
-      } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
-        rm(".Random.seed", envir = globalenv())
-      }
-    }, add = TRUE)
-    set.seed(seed)
+    withr::local_seed(seed)
   }
   n_districts <- max(4, floor(n_schools / 4))
   school_to_district <- sprintf("D%02d", rep(seq_len(n_districts), length.out = n_schools))
@@ -125,16 +116,7 @@ example_longitudinal <- function(n_students = 80, n_waves = 5, seed = 20260423) 
   n_students <- as.integer(n_students)
   n_waves <- as.integer(n_waves)
   if (!is.null(seed)) {
-    had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-    old_seed <- if (had_seed) get(".Random.seed", envir = globalenv(), inherits = FALSE)
-    on.exit({
-      if (had_seed) {
-        assign(".Random.seed", old_seed, envir = globalenv())
-      } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
-        rm(".Random.seed", envir = globalenv())
-      }
-    }, add = TRUE)
-    set.seed(seed)
+    withr::local_seed(seed)
   }
   n_schools <- max(8L, as.integer(ceiling(n_students / 8)))
   student_ids <- sprintf("P%03d", seq_len(n_students))
@@ -248,4 +230,16 @@ read_uploaded_datafile <- function(path, filename = basename(path), strings_as_f
     stop("Unsupported file type. Use CSV, TSV/TXT, Excel, SPSS, SAS, or Stata files.", call. = FALSE)
   }
   clean_imported_dataframe(imported, strings_as_factors = strings_as_factors)
+}
+
+.mlmr_example_cache <- new.env(parent = emptyenv())
+
+cached_example_dataset <- function(dataset = c("hsb", "longitudinal"), strings_as_factors = TRUE) {
+  dataset <- match.arg(dataset)
+  key <- paste0(dataset, "_", if (isTRUE(strings_as_factors)) "fac" else "chr")
+  if (!exists(key, envir = .mlmr_example_cache, inherits = FALSE)) {
+    raw_df <- if (identical(dataset, "longitudinal")) example_longitudinal() else example_hsb()
+    .mlmr_example_cache[[key]] <- clean_imported_dataframe(raw_df, strings_as_factors = isTRUE(strings_as_factors))
+  }
+  .mlmr_example_cache[[key]]
 }

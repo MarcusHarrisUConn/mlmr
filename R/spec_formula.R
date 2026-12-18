@@ -298,7 +298,7 @@ build_formula <- function(spec) {
   if (!length(rhs_fixed)) rhs_fixed <- "1"
   stats::as.formula(
     paste(formula_name(spec$outcome), "~", paste(c(rhs_fixed, random_formula_terms(spec)), collapse = " + ")),
-    env = globalenv()
+    env = baseenv()
   )
 }
 

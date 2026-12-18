@@ -18,14 +18,18 @@ knitr::opts_chunk$set(
 
 `mlmr` is an open-source Shiny application and R toolkit for specifying,
 fitting, understanding, and reporting mixed-effects and multilevel models in R.
-It provides a guided level-by-level workflow—displaying the Dependent Variable,
-Independent Variables at each level, centering choices, random slopes, and
-hierarchical equations at every stage—while keeping the underlying `lme4`
-formula and R script completely transparent and reproducible.
+It provides a guided level-by-level workflow that displays the Dependent
+Variable, Independent Variables at each level, centering choices, random
+slopes, and hierarchical equations at every stage, while keeping the underlying
+`lme4` formula and R script completely transparent and reproducible.
 
 ## Install and Load
 
 ```{r install, eval = FALSE}
+# From CRAN:
+install.packages("mlmr")
+
+# Or development version from GitHub:
 install.packages("pak")
 pak::pak("MarcusHarrisUConn/mlmr")
 ```

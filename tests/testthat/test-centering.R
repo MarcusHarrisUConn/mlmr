@@ -7,7 +7,7 @@ test_that("centering yields zero means in the analysis sample", {
 
 test_that("centering uses only rows that enter the model", {
   dat <- hsb
-  set.seed(42)
+  withr::local_seed(42)
   dat$mathscore[sample(nrow(dat), 40)] <- NA
   dat$ses[sample(nrow(dat), 20)] <- NA
   result <- quiet_fit(two_level_spec(data = dat))

@@ -24,7 +24,7 @@ both **before** and **after** estimation.
 ## Live Pre-Fit Symbolic Equations (`mlm_spec_equations()`)
 
 Analysts can verify their Level-1, Level-2, and Level-3 equations while
-specifying the model—before pressing Fit. `mlm_spec_equations()` inspects an
+specifying the model, before pressing Fit. `mlm_spec_equations()` inspects an
 `mlm_spec` object and dataset to produce publication-grade symbolic LaTeX
 equations, plain-language level notes, combined mixed-model equations, and
 $\mathbf{T}$ covariance matrices without fitting the model:

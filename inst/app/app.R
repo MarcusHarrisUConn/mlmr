@@ -3,7 +3,7 @@
 if (requireNamespace("mlmr", quietly = TRUE)) {
   getFromNamespace("mlmr_shiny_app", "mlmr")()
 } else if (dir.exists(file.path("..", "..", "R"))) {
-  env <- new.env(parent = globalenv())
+  env <- new.env(parent = parent.frame())
   env$.data <- ggplot2::.data
   for (path in sort(list.files(file.path("..", "..", "R"), pattern = "\\.[Rr]$", full.names = TRUE))) {
     sys.source(path, envir = env)

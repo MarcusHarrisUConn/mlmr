@@ -31,8 +31,15 @@ formula_text <- function(spec) {
 run_repro_code <- function(result, data) {
   code <- mlmr:::generate_repro_code(result)
   code <- code[seq_len(grep("Multiple Imputation Scaffold", code, fixed = TRUE)[[1]] - 2)]
-  env <- new.env(parent = globalenv())
+  parent_env <- new.env(parent = asNamespace("stats"))
+  for (nm in c("lmer", "glmer", "glmer.nb", "lmerControl", "glmerControl", "VarCorr", "ranef", "fixef")) {
+    parent_env[[nm]] <- getExportedValue("lme4", nm)
+  }
+  parent_env$library <- function(package, ...) invisible(NULL)
+  env <- new.env(parent = parent_env)
   env$dat <- data
-  utils::capture.output(suppressMessages(suppressWarnings(eval(parse(text = code), env))))
+  withr::with_tempdir({
+    utils::capture.output(suppressMessages(suppressWarnings(eval(parse(text = code), env))))
+  })
   env
 }

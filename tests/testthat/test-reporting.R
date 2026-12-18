@@ -8,7 +8,7 @@ test_that("exported reproducible code reproduces the fitted model", {
 
 test_that("reproducible code matches the model when data are incomplete", {
   dat <- hsb
-  set.seed(7)
+  withr::local_seed(7)
   dat$mathscore[sample(nrow(dat), 30)] <- NA
   dat$ses[sample(nrow(dat), 25)] <- NA
   result <- quiet_fit(two_level_spec(data = dat))

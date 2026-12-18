@@ -48,7 +48,7 @@ app_ui <- function() {
 
   theme <- bslib::bs_theme(
     version = 5,
-    bootswatch = "flatly",
+    preset = "flatly",
     primary = "#3f6f78",
     secondary = "#6e7f8d",
     base_font = bslib::font_collection("Source Sans Pro", "Segoe UI", "Arial", "sans-serif"),
@@ -145,9 +145,9 @@ app_ui <- function() {
             shiny::uiOutput("hierarchy_status_badge")
           )
         ),
-        shiny::tabsetPanel(
+        bslib::navset_underline(
           id = "data_section",
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Overview",
             shiny::br(),
             bslib::card(
@@ -155,7 +155,7 @@ app_ui <- function() {
               shiny::uiOutput("home_blueprint_tiles"),
               shiny::div(
                 class = "code-actions",
-                shiny::actionButton("fit_current_from_home", "Fit Current Model", class = "btn-primary"),
+                bslib::input_task_button("fit_current_from_home", "Fit Current Model", label_busy = "Fitting...", type = "primary"),
                 shiny::actionButton("go_customize_model", "Customize Variables & Equations", class = "btn-outline-primary"),
                 shiny::actionButton("fit_demo_from_data", "Reset & Fit HSB Demo", class = "btn-outline-secondary")
               ),
@@ -174,7 +174,7 @@ app_ui <- function() {
               shiny::div(class = "scroll-table", shiny::tableOutput("data_preview"))
             )
           ),
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Structure",
             shiny::br(),
             bslib::layout_columns(
@@ -185,15 +185,16 @@ app_ui <- function() {
                 shiny::tableOutput("group_structure_table"),
                 shiny::uiOutput("group_structure_note")
               ),
-              bslib::card(bslib::card_header("Rows Per Group"), shiny::plotOutput("group_plot", height = "360px"))
+              bslib::card(full_screen = TRUE, bslib::card_header("Rows Per Group"), shiny::plotOutput("group_plot", height = "360px"))
             ),
             bslib::card(
+              full_screen = TRUE,
               bslib::card_header("Outcome Variation Across Clusters (Pre-Fit Distribution)"),
               shiny::p(class = "equation-subnote", "Visualizing how your Dependent Variable varies across clusters (ordered by cluster mean or event proportion) builds intuition for the intraclass correlation (ICC) prior to estimation:"),
               shiny::plotOutput("outcome_cluster_plot", height = "380px")
             )
           ),
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Missingness",
             shiny::br(),
             bslib::layout_columns(
@@ -209,7 +210,7 @@ app_ui <- function() {
               shiny::verbatimTextOutput("imputation_code_panel")
             )
           ),
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Roles",
             shiny::br(),
             bslib::card(bslib::card_header("Variable Roles & Labels"), shiny::div(class = "scroll-table", shiny::tableOutput("variable_role_table")))
@@ -302,7 +303,7 @@ app_ui <- function() {
               shiny::div(
                 style = "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;",
                 shiny::span("Live Equation Workspace (Updates as You Customize)"),
-                shiny::actionButton("fit_from_model_tab", "Estimate This Model", class = "btn-primary btn-sm")
+                bslib::input_task_button("fit_from_model_tab", "Estimate This Model", label_busy = "Fitting...", type = "primary", class = "btn-sm")
               )
             ),
             shiny::uiOutput("live_model_equations_ui")
@@ -315,6 +316,7 @@ app_ui <- function() {
               shiny::tableOutput("model_builder_summary")
             ),
             bslib::card(
+              full_screen = TRUE,
               bslib::card_header("Random-Effects Covariance (Tau) Preview"),
               shiny::plotOutput("vcov_template", height = "250px"),
               shiny::uiOutput("vcov_template_note")
@@ -345,9 +347,9 @@ app_ui <- function() {
           ),
           shiny::selectInput("optimizer", "Optimizer", c("bobyqa", "Nelder_Mead", "nloptwrap", "optimx"), selected = "bobyqa"),
           shiny::numericInput("maxfun", "Maximum function evaluations", value = 30000, min = 1000, step = 1000),
-          shiny::actionButton("fit_model", "Fit Current Model", class = "btn-primary"),
-          shiny::actionButton("fit_example", "Reset & Fit HSB Demo", class = "btn-outline-primary"),
-          shiny::actionButton("refit_model", "Refit With Nelder_Mead", class = "btn-outline-secondary")
+          bslib::input_task_button("fit_model", "Fit Current Model", label_busy = "Fitting...", type = "primary"),
+          bslib::input_task_button("fit_example", "Reset & Fit HSB Demo", label_busy = "Fitting...", type = "outline-primary"),
+          bslib::input_task_button("refit_model", "Refit With Nelder_Mead", label_busy = "Refitting...", type = "outline-secondary")
         ),
         bslib::card(
           bslib::card_header("Estimation Choices"),
@@ -370,9 +372,9 @@ app_ui <- function() {
       shiny::div(
         class = "results-page",
         shiny::uiOutput("results_sync_banner"),
-        shiny::tabsetPanel(
+        bslib::navset_underline(
           id = "results_section",
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Dashboard",
             shiny::br(),
             shiny::uiOutput("results_kpi_tiles"),
@@ -389,7 +391,7 @@ app_ui <- function() {
             ),
             bslib::card(bslib::card_header("Fit Status"), shiny::verbatimTextOutput("results_status"), shiny::uiOutput("results_error"))
           ),
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Tables",
             shiny::br(),
             shiny::uiOutput("inference_notice"),
@@ -425,7 +427,7 @@ app_ui <- function() {
             ),
             shiny::uiOutput("pop_average_card_ui")
           ),
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Equations",
             shiny::br(),
             bslib::card(
@@ -450,12 +452,13 @@ app_ui <- function() {
               shiny::verbatimTextOutput("raw_latex_results")
             )
           ),
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Interpretation",
             shiny::br(),
             bslib::layout_columns(
               col_widths = c(6, 6),
               bslib::card(
+                full_screen = TRUE,
                 bslib::card_header(
                   shiny::div(
                     class = "card-header-flex",
@@ -478,6 +481,7 @@ app_ui <- function() {
                 shiny::div(class = "scroll-table", shiny::tableOutput("simple_slopes_table"))
               ),
               bslib::card(
+                full_screen = TRUE,
                 bslib::card_header(
                   shiny::div(
                     class = "card-header-flex",
@@ -495,7 +499,7 @@ app_ui <- function() {
               bslib::card(bslib::card_header("Assumptions and Checks"), shiny::uiOutput("assumptions_panel"))
             )
           ),
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Diagnostics",
             shiny::br(),
             bslib::layout_sidebar(
@@ -538,16 +542,16 @@ app_ui <- function() {
                 ),
                 bslib::layout_columns(
                   col_widths = c(6, 6),
-                  bslib::card(bslib::card_header("Residuals vs Fitted"), shiny::plotOutput("residual_fitted_plot", height = "340px")),
-                  bslib::card(bslib::card_header("Normal QQ Plot"), shiny::plotOutput("qq_plot", height = "340px")),
-                  bslib::card(bslib::card_header("Observed vs Fitted"), shiny::plotOutput("observed_fitted_plot", height = "340px")),
-                  bslib::card(bslib::card_header("Empirical Bayes Random Effects (95% Intervals)"), shiny::plotOutput("random_effects_interval_plot", height = "340px"))
+                  bslib::card(full_screen = TRUE, bslib::card_header("Residuals vs Fitted"), shiny::plotOutput("residual_fitted_plot", height = "340px")),
+                  bslib::card(full_screen = TRUE, bslib::card_header("Normal QQ Plot"), shiny::plotOutput("qq_plot", height = "340px")),
+                  bslib::card(full_screen = TRUE, bslib::card_header("Observed vs Fitted"), shiny::plotOutput("observed_fitted_plot", height = "340px")),
+                  bslib::card(full_screen = TRUE, bslib::card_header("Empirical Bayes Random Effects (95% Intervals)"), shiny::plotOutput("random_effects_interval_plot", height = "340px"))
                 ),
-                bslib::card(bslib::card_header("Model-Implied Lines by Group"), shiny::plotOutput("model_lines_plot", height = "460px"))
+                bslib::card(full_screen = TRUE, bslib::card_header("Model-Implied Lines by Group"), shiny::plotOutput("model_lines_plot", height = "460px"))
               )
             )
           ),
-          shiny::tabPanel(
+          bslib::nav_panel(
             "Compare",
             shiny::br(),
             bslib::card(
@@ -555,7 +559,7 @@ app_ui <- function() {
               shiny::p(class = "equation-subnote", "Compare stored models side-by-side in publication format, or automatically estimate the classic 3-step multilevel sequence (Step 1: Unconditional Null -> Step 2: Level-1 Model -> Step 3: Full Current Model) on an identical complete-case analytic sample:"),
               shiny::div(
                 class = "code-actions",
-                shiny::actionButton("run_sequential_build", "Auto-Build 3-Step Sequence (Null -> L1 -> Full)", class = "btn-primary"),
+                bslib::input_task_button("run_sequential_build", "Auto-Build 3-Step Sequence (Null -> L1 -> Full)", label_busy = "Building 3-Step Sequence...", type = "primary"),
                 shiny::downloadButton("download_compare_html", "Download Side-by-Side Table (.html / Word)", class = "btn-outline-primary"),
                 shiny::actionButton("clear_model_history", "Clear Comparison History", class = "btn-outline-secondary")
               ),
@@ -670,7 +674,7 @@ app_ui <- function() {
           shiny::p("Eight reference models validate formulas, readiness checks, point estimates, standard errors, variance components, ICCs, and round-trip exported R code execution."),
           shiny::div(
             class = "code-actions",
-            shiny::actionButton("run_benchmark_validation", "Run Fit Validation", class = "btn-outline-primary"),
+            bslib::input_task_button("run_benchmark_validation", "Run Fit Validation", label_busy = "Validating...", type = "outline-primary"),
             shiny::downloadButton("download_validation_report", "Download Validation Report")
           ),
           shiny::div(class = "scroll-table", shiny::tableOutput("validation_benchmarks_table"))
